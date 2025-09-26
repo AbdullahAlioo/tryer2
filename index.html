@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zyora Watch - Live Data</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .status-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4757;
+        }
+
+        .status-dot.connected {
+            background: #2ed573;
+        }
+
+        .connect-btn {
+            background: #3742fa;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .connect-btn:hover {
+            background: #2f3542;
+            transform: translateY(-2px);
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .data-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .data-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .data-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .data-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2f3542;
+            margin-bottom: 5px;
+        }
+
+        .data-label {
+            font-size: 14px;
+            color: #747d8c;
+            font-weight: 500;
+        }
+
+        .heart-rate { color: #ff6b81; }
+        .battery { color: #3742fa; }
+        .steps { color: #2ed573; }
+        .oxygen { color: #ffa502; }
+        .stress { color: #ff6348; }
+        .temp { color: #70a1ff; }
+        .calories { color: #ff4757; }
+
+        .last-update {
+            text-align: center;
+            color: white;
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 16px;
+            margin: 20px 0;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Zyora Watch</h1>
+            <p>Live Health Data Monitor</p>
+        </div>
+
+        <div class="status-card">
+            <div class="connection-status">
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Disconnected</span>
+                </div>
+                <button class="connect-btn" id="connectBtn">Connect</button>
+            </div>
+        </div>
+
+        <div id="loading" class="loading">
+            🔄 Waiting for watch connection...
+        </div>
+
+        <div class="data-grid" id="dataGrid" style="display: none;">
+            <div class="data-card">
+                <div class="data-icon heart-rate">❤️</div>
+                <div class="data-value" id="heartRate">--</div>
+                <div class="data-label">Heart Rate</div>
+            </div>
+
+            <div class="data-card">
+                <div class="data-icon battery">🔋</div>
+                <div class="data-value" id="batteryLevel">--</div>
+                <div class="data-label">Battery</div>
+            </div>
+
+            <div class="data-card">
+                <div class="data-icon steps">👣</div>
+                <div class="data-value" id="stepCount">--</div>
+                <div class="data-label">Steps</div>
+            </div>
+
+            <div class="data-card">
+                <div class="data-icon oxygen">💨</div>
+                <div class="data-value" id="spO2">--</div>
+                <div class="data-label">SpO2</div>
+            </div>
+
+            <div class="data-card">
+                <div class="data-icon stress">😰</div>
+                <div class="data-value" id="stressLevel">--</div>
+                <div class="data-label">Stress</div>
+            </div>
+
+            <div class="data-card">
+                <div class="data-icon temp">🌡️</div>
+                <div class="data-value" id="bodyTemp">--</div>
+                <div class="data-label">Temperature</div>
+            </div>
+
+            <div class="data-card">
+                <div class="data-icon calories">🔥</div>
+                <div class="data-value" id="calories">--</div>
+                <div class="data-label">Calories</div>
+            </div>
+        </div>
+
+        <div class="last-update" id="lastUpdate">
+            Last update: Never
+        </div>
+    </div>
+
+    <script>
+        class ZyoraWatch {
+            constructor() {
+                this.device = null;
+                this.server = null;
+                this.heartRateCharacteristic = null;
+                this.batteryCharacteristic = null;
+                this.customDataCharacteristic = null;
+                this.isConnected = false;
+                
+                this.data = {
+                    heartRate: 0,
+                    batteryLevel: 0,
+                    stepCount: 0,
+                    spO2: 0,
+                    stressLevel: 0,
+                    bodyTemperature: 0,
+                    caloriesBurned: 0,
+                    lastUpdate: null
+                };
+
+                this.initializeUI();
+            }
+
+            initializeUI() {
+                const connectBtn = document.getElementById('connectBtn');
+                connectBtn.addEventListener('click', () => this.connect());
+            }
+
+            async connect() {
+                try {
+                    console.log('Requesting Bluetooth device...');
+                    
+                    this.device = await navigator.bluetooth.requestDevice({
+                        filters: [{ name: 'Zyora' }],
+                        optionalServices: [
+                            '0000180d-0000-1000-8000-00805f9b34fb', // Heart Rate
+                            '0000180f-0000-1000-8000-00805f9b34fb', // Battery
+                            '12345678-1234-5678-9abc-123456789abc'  // Custom Service
+                        ]
+                    });
+
+                    console.log('Connecting to GATT server...');
+                    this.server = await this.device.gatt.connect();
+                    
+                    this.updateStatus(true, 'Connected to Zyora Watch');
+                    
+                    // Get services and characteristics
+                    await this.setupServices();
+                    
+                    // Start notifications
+                    await this.startNotifications();
+                    
+                    this.isConnected = true;
+                    
+                    // Show data grid and hide loading
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('dataGrid').style.display = 'grid';
+                    
+                } catch (error) {
+                    console.error('Connection failed:', error);
+                    this.updateStatus(false, 'Connection failed: ' + error.message);
+                }
+            }
+
+            async setupServices() {
+                // Heart Rate Service
+                const heartService = await this.server.getPrimaryService('0000180d-0000-1000-8000-00805f9b34fb');
+                this.heartRateCharacteristic = await heartService.getCharacteristic('00002a37-0000-1000-8000-00805f9b34fb');
+                
+                // Battery Service
+                const batteryService = await this.server.getPrimaryService('0000180f-0000-1000-8000-00805f9b34fb');
+                this.batteryCharacteristic = await batteryService.getCharacteristic('00002a19-0000-1000-8000-00805f9b34fb');
+                
+                // Custom Data Service
+                const customService = await this.server.getPrimaryService('12345678-1234-5678-9abc-123456789abc');
+                this.customDataCharacteristic = await customService.getCharacteristic('12345678-1234-5678-9abc-123456789abd');
+            }
+
+            async startNotifications() {
+                // Heart Rate notifications
+                await this.heartRateCharacteristic.startNotifications();
+                this.heartRateCharacteristic.addEventListener('characteristicvaluechanged', 
+                    (event) => this.handleHeartRateData(event));
+                
+                // Battery notifications
+                await this.batteryCharacteristic.startNotifications();
+                this.batteryCharacteristic.addEventListener('characteristicvaluechanged', 
+                    (event) => this.handleBatteryData(event));
+                
+                // Custom Data notifications
+                await this.customDataCharacteristic.startNotifications();
+                this.customDataCharacteristic.addEventListener('characteristicvaluechanged', 
+                    (event) => this.handleCustomData(event));
+            }
+
+            handleHeartRateData(event) {
+                const value = event.target.value;
+                const flags = value.getUint8(0);
+                
+                let heartRate;
+                if (flags & 0x1) {
+                    heartRate = value.getUint16(1, true);
+                } else {
+                    heartRate = value.getUint8(1);
+                }
+                
+                this.data.heartRate = heartRate;
+                this.updateDisplay();
+            }
+
+            handleBatteryData(event) {
+                const value = event.target.value;
+                this.data.batteryLevel = value.getUint8(0);
+                this.updateDisplay();
+            }
+
+            handleCustomData(event) {
+                const value = event.target.value;
+                
+                // Parse custom data (steps, SpO2, stress, temperature, calories)
+                if (value.byteLength >= 9) {
+                    this.data.stepCount = (value.getUint8(0) << 24) | (value.getUint8(1) << 16) | 
+                                         (value.getUint8(2) << 8) | value.getUint8(3);
+                    this.data.spO2 = value.getUint8(4);
+                    this.data.stressLevel = value.getUint8(5);
+                    this.data.bodyTemperature = value.getUint8(6) / 10;
+                    this.data.caloriesBurned = (value.getUint8(7) << 8) | value.getUint8(8);
+                    
+                    this.data.lastUpdate = new Date();
+                    this.updateDisplay();
+                }
+            }
+
+            updateDisplay() {
+                // Update all data displays
+                document.getElementById('heartRate').textContent = this.data.heartRate + ' bpm';
+                document.getElementById('batteryLevel').textContent = this.data.batteryLevel + '%';
+                document.getElementById('stepCount').textContent = this.data.stepCount.toLocaleString();
+                document.getElementById('spO2').textContent = this.data.spO2 + '%';
+                document.getElementById('stressLevel').textContent = this.data.stressLevel + '%';
+                document.getElementById('bodyTemp').textContent = this.data.bodyTemperature.toFixed(1) + '°C';
+                document.getElementById('calories').textContent = this.data.caloriesBurned + ' kcal';
+                
+                // Update last update time
+                if (this.data.lastUpdate) {
+                    document.getElementById('lastUpdate').textContent = 
+                        'Last update: ' + this.data.lastUpdate.toLocaleTimeString();
+                }
+                
+                // Add pulse animation to updated values
+                this.animateUpdate();
+            }
+
+            animateUpdate() {
+                const elements = document.querySelectorAll('.data-value');
+                elements.forEach(el => {
+                    el.classList.add('pulse');
+                    setTimeout(() => el.classList.remove('pulse'), 1000);
+                });
+            }
+
+            updateStatus(connected, message) {
+                const statusDot = document.getElementById('statusDot');
+                const statusText = document.getElementById('statusText');
+                const connectBtn = document.getElementById('connectBtn');
+                
+                if (connected) {
+                    statusDot.classList.add('connected');
+                    statusText.textContent = message;
+                    connectBtn.textContent = 'Disconnect';
+                    connectBtn.onclick = () => this.disconnect();
+                } else {
+                    statusDot.classList.remove('connected');
+                    statusText.textContent = message;
+                    connectBtn.textContent = 'Connect';
+                    connectBtn.onclick = () => this.connect();
+                }
+            }
+
+            disconnect() {
+                if (this.device && this.device.gatt.connected) {
+                    this.device.gatt.disconnect();
+                }
+                this.isConnected = false;
+                this.updateStatus(false, 'Disconnected');
+                
+                // Show loading and hide data
+                document.getElementById('loading').style.display = 'block';
+                document.getElementById('dataGrid').style.display = 'none';
+                
+                // Reset data
+                Object.keys(this.data).forEach(key => {
+                    if (key !== 'lastUpdate') this.data[key] = 0;
+                });
+                this.updateDisplay();
+            }
+        }
+
+        // Initialize the app when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const watch = new ZyoraWatch();
+            
+            // Check if Web Bluetooth is supported
+            if (!navigator.bluetooth) {
+                document.getElementById('statusText').textContent = 
+                    'Web Bluetooth not supported. Use Chrome/Edge on Android.';
+                document.getElementById('connectBtn').disabled = true;
+            }
+        });
+    </script>
+</body>
+</html>
